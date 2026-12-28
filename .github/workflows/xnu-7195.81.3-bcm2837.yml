@@ -97,6 +97,10 @@ jobs:
 
       - name: Build libfirehose_kernel from libdispatch
         run: |
+          set -o pipefail
+          # Names used by the newer SDK headers that this old kernel source lacks
+          printf '%s\n' '#define ml_fatal_trap(x) __builtin_trap()' \
+            '#define OS_PTRAUTH_SIGNED_PTR_AUTH_NULL(x)' > "$RUNNER_TEMP/shim.h"
           cd libdispatch
           DSTROOT="$RUNNER_TEMP/firehose.dst"
           # The xcconfig points headers at the SDK's usr/local, which this SDK lacks:
@@ -104,8 +108,9 @@ jobs:
           xcodebuild install -project libdispatch.xcodeproj -target libfirehose_kernel \
             -sdk macosx ARCHS=arm64 VALID_ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
             CODE_SIGN_IDENTITY="-" \
-            HEADER_SEARCH_PATHS="$PWD $PWD/os $RUNNER_TEMP/libdispatch-inc $CLANG_RESOURCE_INC $GITHUB_WORKSPACE/xnu-src/osfmk $GITHUB_WORKSPACE/xnu-src/libkern "'$(SDKROOT)/System/Library/Frameworks/Kernel.framework/PrivateHeaders $(SDKROOT)/System/Library/Frameworks/Kernel.framework/Headers $(SDKROOT)/usr/include' \
-            OBJROOT="$RUNNER_TEMP/firehose.obj" SYMROOT="$RUNNER_TEMP/firehose.sym" DSTROOT="$DSTROOT"
+            OTHER_CFLAGS='$(inherited) -include '"$RUNNER_TEMP/shim.h" \
+            HEADER_SEARCH_PATHS="$PWD $PWD/os $RUNNER_TEMP/libdispatch-inc $CLANG_RESOURCE_INC $GITHUB_WORKSPACE/xnu-src/osfmk $GITHUB_WORKSPACE/xnu-src/libkern $GITHUB_WORKSPACE/xnu-src/libkern/firehose "'$(SDKROOT)/System/Library/Frameworks/Kernel.framework/PrivateHeaders $(SDKROOT)/System/Library/Frameworks/Kernel.framework/Headers $(SDKROOT)/usr/include' \
+            OBJROOT="$RUNNER_TEMP/firehose.obj" SYMROOT="$RUNNER_TEMP/firehose.sym" DSTROOT="$DSTROOT" 2>&1 | tee "$RUNNER_TEMP/firehose.log"
           LIB=$(find "$DSTROOT" -name '*firehose_kernel.a' | head -1)
           test -f "$LIB" && cp "$LIB" "$(dirname "$LIB")/libfirehose_kernel.a"
           echo "FIREHOSE_LIB_DIR=$(dirname "$LIB")" >> "$GITHUB_ENV"
@@ -158,7 +163,7 @@ jobs:
         if: always()
         run: |
           mkdir -p out
-          cp "$RUNNER_TEMP/build.log" out/ 2>/dev/null || true
+          cp "$RUNNER_TEMP"/*.log out/ 2>/dev/null || true
           find xnu-src/BUILD -type f -name 'kernel.*bcm2837' -exec cp {} out/ \; || true
           ls -la out
           (cd out && shasum -a 256 kernel.* > SHA256SUMS) || true
