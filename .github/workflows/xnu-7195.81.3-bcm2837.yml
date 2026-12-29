@@ -125,6 +125,7 @@ jobs:
           done
           git diff --stat
           sed -i '' 's/-enable-trivial-auto-var-init-zero-knowing-it-will-be-removed-from-clang//' makedefs/MakeInc.def
+          sed -i '' '/^# Use ARM_LARGE_MEMORY/,/^endif/ s/$(filter $(PLATFORM),MacOSX)/$(filter $(PLATFORM),NoLargeMemory)/' makedefs/MakeInc.def
           # Newer Xcode's iig emits IORPC.kernelContent, which this xnu predates
           python3 - <<'PY'
           import re
