@@ -124,6 +124,7 @@ jobs:
             git apply --verbose "$p"
           done
           git diff --stat
+          sed -i '' 's/-enable-trivial-auto-var-init-zero-knowing-it-will-be-removed-from-clang//' makedefs/MakeInc.def
 
       - name: Build mig from bootstrap_cmds
         run: |
