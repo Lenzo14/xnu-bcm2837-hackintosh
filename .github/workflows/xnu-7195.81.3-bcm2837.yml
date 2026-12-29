@@ -49,7 +49,7 @@ jobs:
     # macos-13 never got a runner (job stayed queued), so use macos-14 (Xcode 15.x).
     # xnu-7195 predates the Xcode 16 changes that broke xnu-8796.141.3 (see ios-sweet's
     # xnu.yml). Not yet verified on CI.
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
