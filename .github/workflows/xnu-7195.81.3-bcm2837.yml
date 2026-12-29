@@ -178,7 +178,7 @@ jobs:
         run: |
           mkdir -p out
           cp "$RUNNER_TEMP"/*.log out/ 2>/dev/null || true
-          find xnu-src/BUILD -type f -name 'kernel.*bcm2837' -exec cp {} out/ \; || true
+          cp xnu-src/BUILD/obj/*_ARM64_BCM2837/kernel.*bcm2837 xnu-src/BUILD/obj/*_ARM64_BCM2837/kernel.*.unstripped out/ || true
           ls -la out
           (cd out && shasum -a 256 kernel.* > SHA256SUMS) || true
 
