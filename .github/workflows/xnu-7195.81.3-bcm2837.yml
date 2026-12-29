@@ -49,7 +49,7 @@ jobs:
     # macos-13 never got a runner (job stayed queued), so use macos-14 (Xcode 15.x).
     # xnu-7195 predates the Xcode 16 changes that broke xnu-8796.141.3 (see ios-sweet's
     # xnu.yml). Not yet verified on CI.
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -125,6 +125,19 @@ jobs:
           done
           git diff --stat
           sed -i '' 's/-enable-trivial-auto-var-init-zero-knowing-it-will-be-removed-from-clang//' makedefs/MakeInc.def
+          # Newer Xcode's iig emits IORPC.kernelContent, which this xnu predates
+          python3 - <<'PY'
+          import re
+          def edit(path, pattern, repl):
+              text = open(path).read()
+              text, n = re.subn(pattern, repl, text, count=1, flags=re.M)
+              assert n == 1, path
+              open(path, 'w').write(text)
+          for path in ('iokit/DriverKit/IORPC.h', 'iokit/IOKit/IORPC.h'):
+              edit(path, r'(uint32_t\s+replySize;\n)', lambda m: m[1] + '\tIORPCMessage     * kernelContent;\n')
+          fix = "\t$(_v)perl -pi -e 's{= rpc\\.kernelContent;}{= IORPCMessageFromMach(rpc.message, false);}' $(patsubst %.h,%.iig.cpp,$@)\n"
+          edit('iokit/DriverKit/Makefile', r'^\t.*\$\(IIG\) --def .*\n', lambda m: m[0] + fix)
+          PY
 
       - name: Build mig from bootstrap_cmds
         run: |
