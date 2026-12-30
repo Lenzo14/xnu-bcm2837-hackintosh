@@ -108,7 +108,7 @@ jobs:
           xcodebuild install -project libdispatch.xcodeproj -target libfirehose_kernel \
             -sdk macosx ARCHS=arm64 VALID_ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
             CODE_SIGN_IDENTITY="-" \
-            OTHER_CFLAGS='$(inherited) -include '"$RUNNER_TEMP/shim.h" \
+            OTHER_CFLAGS='$(inherited) -mcpu=cortex-a53 -include '"$RUNNER_TEMP/shim.h" \
             HEADER_SEARCH_PATHS="$PWD $PWD/os $RUNNER_TEMP/libdispatch-inc $CLANG_RESOURCE_INC $GITHUB_WORKSPACE/xnu-src/osfmk $GITHUB_WORKSPACE/xnu-src/libkern $GITHUB_WORKSPACE/xnu-src/libkern/firehose "'$(SDKROOT)/System/Library/Frameworks/Kernel.framework/PrivateHeaders $(SDKROOT)/System/Library/Frameworks/Kernel.framework/Headers $(SDKROOT)/usr/include' \
             OBJROOT="$RUNNER_TEMP/firehose.obj" SYMROOT="$RUNNER_TEMP/firehose.sym" DSTROOT="$DSTROOT" 2>&1 | tee "$RUNNER_TEMP/firehose.log"
           LIB=$(find "$DSTROOT" -name '*firehose_kernel.a' | head -1)
@@ -126,6 +126,7 @@ jobs:
           git diff --stat
           sed -i '' 's/-enable-trivial-auto-var-init-zero-knowing-it-will-be-removed-from-clang//' makedefs/MakeInc.def
           sed -i '' '/^# Use ARM_LARGE_MEMORY/,/^endif/ s/$(filter $(PLATFORM),MacOSX)/$(filter $(PLATFORM),NoLargeMemory)/' makedefs/MakeInc.def
+          sed -i '' 's/-DARM64_BOARD_CONFIG_BCM2837$/& -mcpu=cortex-a53/' makedefs/MakeInc.def
           # Newer Xcode's iig emits IORPC.kernelContent, which this xnu predates
           python3 - <<'PY'
           import re
