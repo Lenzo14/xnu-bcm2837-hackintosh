@@ -1,0 +1,61 @@
+diff --git a/iokit/Kernel/TabPlatformExpert.cpp b/iokit/Kernel/TabPlatformExpert.cpp
+new file mode 100644
+index 0000000..63fdaad
+--- /dev/null
++++ b/iokit/Kernel/TabPlatformExpert.cpp
+@@ -0,0 +1,27 @@
++/*
++ * Minimal platform expert for the Samsung Galaxy Tab A 10.5 (SDM450).
++ * It only identifies the machine so IOKit can carry on booting.
++ */
++#include <IOKit/IOPlatformExpert.h>
++#include <IOKit/IOLib.h>
++
++class TabPlatformExpert : public IOPlatformExpert
++{
++	OSDeclareDefaultStructors(TabPlatformExpert);
++
++public:
++	virtual bool start(IOService * provider) APPLE_KEXT_OVERRIDE;
++};
++
++OSDefineMetaClassAndStructors(TabPlatformExpert, IOPlatformExpert);
++
++bool
++TabPlatformExpert::start(IOService * provider)
++{
++	if (!IOPlatformExpert::start(provider)) {
++		return false;
++	}
++	IOLog("TabPlatformExpert: Galaxy Tab A 10.5 platform driver started\n");
++	registerService();
++	return true;
++}
+diff --git a/iokit/KernelConfigTables.cpp b/iokit/KernelConfigTables.cpp
+index 2b14eda..bd5bec1 100644
+--- a/iokit/KernelConfigTables.cpp
++++ b/iokit/KernelConfigTables.cpp
+@@ -35,6 +35,11 @@
+ const char * gIOKernelConfigTables =
+     "("
+     "   {"
++    "     'IOClass'         = TabPlatformExpert;"
++    "     'IOProviderClass' = IOPlatformExpertDevice;"
++    "     'IOProbeScore'    = 1000:32;"
++    "   },"
++    "   {"
+     "     'IOClass'         = IOPanicPlatform;"
+     "     'IOProviderClass' = IOPlatformExpertDevice;"
+     "     'IOProbeScore'    = 0:32;"
+diff --git a/iokit/conf/files b/iokit/conf/files
+index dd12869..d1b9a79 100644
+--- a/iokit/conf/files
++++ b/iokit/conf/files
+@@ -75,6 +75,7 @@ iokit/Kernel/IORangeAllocator.cpp			optional iokitcpp
+ iokit/Kernel/IOSubMemoryDescriptor.cpp			optional iokitcpp
+ 
+ iokit/Kernel/IOPlatformExpert.cpp			optional iokitcpp
++iokit/Kernel/TabPlatformExpert.cpp			optional iokitcpp
+ iokit/Kernel/IOPlatformIO.cpp				optional iokitcpp
+ 
+ iokit/Kernel/IOCPU.cpp					optional iokitcpp
